@@ -338,8 +338,9 @@
       lastTs: null,
       hover: false,
       tipClient: null,
-      graphPoint: null,   // {t, value, name, unit}
+      graphPoints: [],    // [{t, value, name, unit}, ...] uno per grafico
       graphHover: false,
+      graphTipIndex: 0,
       graphTipClient: null
     };
 
@@ -641,80 +642,114 @@
       return {T, current, end, pts};
     }
 
+    function chartConfigs(){
+      const kind = state.graph;
+      // Moto parabolico: grafici separati per le componenti + modulo della velocità.
+      if (state.mode === 'parabola' && kind === 'st'){
+        return [
+          {name:'x', unit:'m', color:'#2aa79b', title:'Spazio / tempo · componente x', valueOf:p=>p.x},
+          {name:'y', unit:'m', color:'#5c63d8', title:'Spazio / tempo · componente y', valueOf:p=>p.y}
+        ];
+      }
+      if (state.mode === 'parabola' && kind === 'vt'){
+        return [
+          {name:'vₓ', unit:'m/s', color:'#2aa79b', title:'Velocità / tempo · componente x', valueOf:p=>p.vx},
+          {name:'vᵧ', unit:'m/s', color:'#e07a5f', title:'Velocità / tempo · componente y', valueOf:p=>p.vy},
+          {name:'|v|', unit:'m/s', color:'#168d8a', title:'Velocità / tempo · modulo', valueOf:p=>p.v}
+        ];
+      }
+      const scalar = kind === 'st' ? 's' : kind === 'vt' ? 'v' : 'a';
+      return [{
+        name:scalar,
+        unit:kind === 'st' ? 'm' : kind === 'vt' ? 'm/s' : 'm/s²',
+        color:kind === 'st' ? '#2aa79b' : kind === 'vt' ? '#5c63d8' : '#168d8a',
+        title:kind === 'st' ? 'Spazio / tempo'
+            : kind === 'vt' ? 'Velocità / tempo'
+            : 'Accelerazione / tempo',
+        valueOf:p=>scalarValue(p, scalar)
+      }];
+    }
+
     function renderGraph(){
       if (!state.graph){
         $('graphSvg').innerHTML='';
-        state.graphPoint = null;
+        $('graphSvg').setAttribute('viewBox','0 0 1000 320');
+        $('graphSvg').style.height='320px';
+        state.graphPoints=[];
+        state.graphTipIndex=0;
         $('graphTip').classList.add('hidden-panel');
         return;
       }
       const {T, current, end, pts} = graphSeries();
-      const W=1000, H=320, mg={l:70,r:30,t:20,b:50};
-      const pw=W-mg.l-mg.r, ph=H-mg.t-mg.b;
-      const graphKind = state.graph;
-      const kind = graphKind === 'st' ? 's' : graphKind === 'vt' ? 'v' : 'a';
-      const name = kind;
-      const color = graphKind === 'st' ? '#2aa79b' : graphKind === 'vt' ? '#5c63d8' : '#168d8a';
-      const yLabel = graphKind === 'st' ? 'm' : graphKind === 'vt' ? 'm/s' : 'm/s²';
-      const title = graphKind === 'st' ? 'Spazio / tempo'
-                  : graphKind === 'vt' ? 'Velocità / tempo'
-                  : 'Accelerazione / tempo';
-      $('graphTitle').textContent = title;
-
-      const vals = pts.map(p => scalarValue(p, kind));
       const cur = motionAt(current);
-      const curVal = scalarValue(cur, kind);
-      state.graphPoint = {t:current, value:curVal, name, unit:yLabel};
-      let yMin = 0, yMax = 0;
-      for (const val of vals){ yMin = Math.min(yMin,val); yMax = Math.max(yMax,val); }
-      yMin = Math.min(yMin, curVal);
-      yMax = Math.max(yMax, curVal);
-      if (yMin === yMax){ yMin -= 1; yMax += 1; }
-      const pad = (yMax-yMin)*0.15 || 1;
-      yMin -= pad; yMax += pad;
+      const configs = chartConfigs();
+      state.graphPoints = configs.map(c=>({t:current, value:c.valueOf(cur), name:c.name, unit:c.unit}));
+      state.graphTipIndex = Math.min(state.graphTipIndex, configs.length - 1);
+      $('graphTitle').textContent = configs.length > 1
+        ? (state.graph === 'st' ? 'Spazio / tempo · componenti x e y' : 'Velocità / tempo · componenti e modulo')
+        : configs[0].title;
 
-      const xTo = (t)=> mg.l + (t/T)*pw;
-      const yTo = (val)=> mg.t + ph - ((val-yMin)/(yMax-yMin))*ph;
+      const W=1000, CH=320, totalH=CH*configs.length;
+      $('graphSvg').setAttribute('viewBox', `0 0 ${W} ${totalH}`);
+      $('graphSvg').style.height = `${totalH}px`;
 
-      let g = `<rect x="0" y="0" width="${W}" height="${H}" fill="transparent"/>`;
-      for (let i=0;i<=5;i++){
-        const tt = T*i/5, X=xTo(tt);
-        g += `<line x1="${X}" y1="${mg.t}" x2="${X}" y2="${mg.t+ph}" stroke="#dbe4f3" stroke-width="1"/>`;
-        g += `<text x="${X}" y="${mg.t+ph+24}" text-anchor="middle" font-size="12" font-weight="700" fill="#7c8ea9" font-family="Manrope,sans-serif">${fmtFix(tt,2)}</text>`;
-      }
-      for (let i=0;i<=5;i++){
-        const val = yMin+(yMax-yMin)*i/5, Y=yTo(val);
-        g += `<line x1="${mg.l}" y1="${Y}" x2="${mg.l+pw}" y2="${Y}" stroke="#dbe4f3" stroke-width="1"/>`;
-        g += `<text x="${mg.l-10}" y="${Y+4}" text-anchor="end" font-size="12" font-weight="700" fill="#7c8ea9" font-family="Manrope,sans-serif">${fmtFix(val,1)}</text>`;
-      }
-      g += `<line x1="${mg.l}" y1="${mg.t}" x2="${mg.l}" y2="${mg.t+ph}" stroke="#7f95b8" stroke-width="1.8"/>`;
-      g += `<line x1="${mg.l}" y1="${mg.t+ph}" x2="${mg.l+pw}" y2="${mg.t+ph}" stroke="#7f95b8" stroke-width="1.8"/>`;
-      g += `<text x="${mg.l+pw/2}" y="${H-6}" text-anchor="middle" font-size="13" font-weight="800" fill="#607595" font-family="Manrope,sans-serif">t (s)</text>`;
-      g += `<text x="18" y="${mg.t+ph/2}" text-anchor="middle" font-size="13" font-weight="800" fill="#607595" font-family="Manrope,sans-serif" transform="rotate(-90 18 ${mg.t+ph/2})">${yLabel}</text>`;
-      if (yMin < 0 && yMax > 0){
-        const Y0=yTo(0);
-        g += `<line x1="${mg.l}" y1="${Y0}" x2="${mg.l+pw}" y2="${Y0}" stroke="#9aaecd" stroke-width="1.2" stroke-dasharray="5 4"/>`;
-      }
+      let g = `<rect x="0" y="0" width="${W}" height="${totalH}" fill="transparent"/>`;
+      configs.forEach((cfg, idx)=>{
+        const mg={l:70,r:30,t:46,b:50};
+        const top = idx*CH;
+        const pw=W-mg.l-mg.r, ph=CH-mg.t-mg.b;
+        const vals=pts.map(cfg.valueOf);
+        const curVal=state.graphPoints[idx].value;
+        let yMin=0, yMax=0;
+        for (const val of vals){ yMin=Math.min(yMin,val); yMax=Math.max(yMax,val); }
+        yMin=Math.min(yMin,curVal); yMax=Math.max(yMax,curVal);
+        if (yMin===yMax){ yMin-=1; yMax+=1; }
+        const pad=(yMax-yMin)*0.15 || 1;
+        yMin-=pad; yMax+=pad;
 
-      // Una sola curva: cresce durante il moto, resta intera dopo il completamento.
-      if (end > 0.0005 && pts.length > 1){
-        let d = '';
-        pts.forEach((p,i)=>{
-          d += (i===0 ? `M ${xTo(p.t)} ${yTo(vals[i])}` : ` L ${xTo(p.t)} ${yTo(vals[i])}`);
-        });
-        g += `<path d="${d}" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round"/>`;
-      }
+        const xTo=(t)=> mg.l + (t/T)*pw;
+        const yTo=(val)=> mg.t + ph - ((val-yMin)/(yMax-yMin))*ph;
 
-      const Xc = xTo(current);
-      const Yc = yTo(curVal);
-      g += `<line x1="${Xc}" y1="${mg.t}" x2="${Xc}" y2="${mg.t+ph}" stroke="#8aa0c2" stroke-width="1.5" stroke-dasharray="5 4"/>`;
-      g += `<g id="graphPointHit" style="cursor:crosshair">
-              <circle cx="${Xc}" cy="${Yc}" r="18" fill="transparent" pointer-events="all"/>
-              <circle cx="${Xc}" cy="${Yc}" r="4.5" fill="${color}" stroke="#fff" stroke-width="1.5"/>
-            </g>`;
+        g += `<g transform="translate(0 ${top})">`;
+        g += `<text x="${mg.l}" y="18" font-size="13" font-weight="800" fill="#223554" font-family="Manrope,sans-serif">${cfg.title}</text>`;
+        for (let i=0;i<=5;i++){
+          const tt=T*i/5, X=xTo(tt);
+          g += `<line x1="${X}" y1="${mg.t}" x2="${X}" y2="${mg.t+ph}" stroke="#dbe4f3" stroke-width="1"/>`;
+          g += `<text x="${X}" y="${mg.t+ph+24}" text-anchor="middle" font-size="12" font-weight="700" fill="#7c8ea9" font-family="Manrope,sans-serif">${fmtFix(tt,2)}</text>`;
+        }
+        for (let i=0;i<=5;i++){
+          const val=yMin+(yMax-yMin)*i/5, Y=yTo(val);
+          g += `<line x1="${mg.l}" y1="${Y}" x2="${mg.l+pw}" y2="${Y}" stroke="#dbe4f3" stroke-width="1"/>`;
+          g += `<text x="${mg.l-10}" y="${Y+4}" text-anchor="end" font-size="12" font-weight="700" fill="#7c8ea9" font-family="Manrope,sans-serif">${fmtFix(val,1)}</text>`;
+        }
+        g += `<line x1="${mg.l}" y1="${mg.t}" x2="${mg.l}" y2="${mg.t+ph}" stroke="#7f95b8" stroke-width="1.8"/>`;
+        g += `<line x1="${mg.l}" y1="${mg.t+ph}" x2="${mg.l+pw}" y2="${mg.t+ph}" stroke="#7f95b8" stroke-width="1.8"/>`;
+        g += `<text x="${mg.l+pw/2}" y="${CH-6}" text-anchor="middle" font-size="13" font-weight="800" fill="#607595" font-family="Manrope,sans-serif">t (s)</text>`;
+        g += `<text x="18" y="${mg.t+ph/2}" text-anchor="middle" font-size="13" font-weight="800" fill="#607595" font-family="Manrope,sans-serif" transform="rotate(-90 18 ${mg.t+ph/2})">${cfg.unit}</text>`;
+        if (yMin < 0 && yMax > 0){
+          const Y0=yTo(0);
+          g += `<line x1="${mg.l}" y1="${Y0}" x2="${mg.l+pw}" y2="${Y0}" stroke="#9aaecd" stroke-width="1.2" stroke-dasharray="5 4"/>`;
+        }
 
-      g += `<line x1="${mg.l+12}" y1="${mg.t+12}" x2="${mg.l+34}" y2="${mg.t+12}" stroke="${color}" stroke-width="3"/>`;
-      g += `<text x="${mg.l+40}" y="${mg.t+16}" font-size="12" font-weight="800" fill="#51627f" font-family="Manrope,sans-serif">${name}</text>`;
+        // Una curva per grafico: cresce durante il moto, resta intera dopo il completamento.
+        if (end > 0.0005 && pts.length > 1){
+          let d='';
+          pts.forEach((p,i)=>{
+            d += (i===0 ? `M ${xTo(p.t)} ${yTo(vals[i])}` : ` L ${xTo(p.t)} ${yTo(vals[i])}`);
+          });
+          g += `<path d="${d}" fill="none" stroke="${cfg.color}" stroke-width="3" stroke-linecap="round"/>`;
+        }
+
+        const Xc=xTo(current), Yc=yTo(curVal);
+        g += `<line x1="${Xc}" y1="${mg.t}" x2="${Xc}" y2="${mg.t+ph}" stroke="#8aa0c2" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+        g += `<g data-graph-point="${idx}" style="cursor:crosshair">
+                <circle cx="${Xc}" cy="${Yc}" r="18" fill="transparent" pointer-events="all"/>
+                <circle cx="${Xc}" cy="${Yc}" r="4.5" fill="${cfg.color}" stroke="#fff" stroke-width="1.5"/>
+              </g>`;
+        g += `<line x1="${mg.l+12}" y1="${mg.t+12}" x2="${mg.l+34}" y2="${mg.t+12}" stroke="${cfg.color}" stroke-width="3"/>`;
+        g += `<text x="${mg.l+40}" y="${mg.t+16}" font-size="12" font-weight="800" fill="#51627f" font-family="Manrope,sans-serif">${cfg.name}</text>`;
+        g += `</g>`;
+      });
       $('graphSvg').innerHTML = g;
       if (state.graphHover && state.graphTipClient){
         fillGraphTip();
@@ -759,7 +794,7 @@
     }
 
     function fillGraphTip(){
-      const gp = state.graphPoint;
+      const gp = state.graphPoints[state.graphTipIndex] || state.graphPoints[0];
       if (!gp) return;
       $('graphTip').innerHTML = `
         <div class="tip-title">Punto · ${gp.name}</div>
@@ -948,23 +983,29 @@
 
     // tooltip del punto nel grafico (x = tempo, y = valore del grafico)
     const graphSvg = $('graphSvg');
-    function overGraphPoint(e){ return e.target.closest && e.target.closest('#graphPointHit'); }
-    graphSvg.addEventListener('pointerover', (e)=>{
-      if (!overGraphPoint(e) || !state.graphPoint) return;
+    function overGraphPoint(e){
+      return e.target.closest ? e.target.closest('[data-graph-point]') : null;
+    }
+    function showGraphTip(e, hit){
+      state.graphTipIndex = Number(hit.dataset.graphPoint) || 0;
+      if (!state.graphPoints[state.graphTipIndex]) return;
       state.graphHover = true;
       state.graphTipClient = {x:e.clientX, y:e.clientY};
       fillGraphTip();
       placeGraphTip(e.clientX, e.clientY);
+    }
+    graphSvg.addEventListener('pointerover', (e)=>{
+      const hit = overGraphPoint(e);
+      if (hit) showGraphTip(e, hit);
     });
     graphSvg.addEventListener('pointermove', (e)=>{
-      if (!overGraphPoint(e) || !state.graphPoint) return;
-      state.graphTipClient = {x:e.clientX, y:e.clientY};
-      fillGraphTip();
-      placeGraphTip(e.clientX, e.clientY);
+      const hit = overGraphPoint(e);
+      if (hit) showGraphTip(e, hit);
     });
     graphSvg.addEventListener('pointerout', (e)=>{
       const from = overGraphPoint(e);
-      const to = e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('#graphPointHit');
+      const to = e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('[data-graph-point]');
+      if (from && to){ showGraphTip(e, to); return; }
       if (from && !to){ state.graphHover = false; state.graphTipClient = null; hideGraphTip(); }
     });
 
