@@ -314,6 +314,7 @@
           </div>
           <div class="graph-surface">
             <svg id="graphSvg" viewBox="0 0 1000 320" xmlns="http://www.w3.org/2000/svg"></svg>
+            <div class="object-tip hidden-panel" id="graphTip"></div>
           </div>
         </div>
       </section>
@@ -336,7 +337,10 @@
       graph: null,   // 'st' | 'vt' | 'at' | null
       lastTs: null,
       hover: false,
-      tipClient: null
+      tipClient: null,
+      graphPoint: null,   // {t, value, name, unit}
+      graphHover: false,
+      graphTipClient: null
     };
 
     let trajCache = null;
@@ -638,7 +642,12 @@
     }
 
     function renderGraph(){
-      if (!state.graph){ $('graphSvg').innerHTML=''; return; }
+      if (!state.graph){
+        $('graphSvg').innerHTML='';
+        state.graphPoint = null;
+        $('graphTip').classList.add('hidden-panel');
+        return;
+      }
       const {T, current, end, pts} = graphSeries();
       const W=1000, H=320, mg={l:70,r:30,t:20,b:50};
       const pw=W-mg.l-mg.r, ph=H-mg.t-mg.b;
@@ -655,6 +664,7 @@
       const vals = pts.map(p => scalarValue(p, kind));
       const cur = motionAt(current);
       const curVal = scalarValue(cur, kind);
+      state.graphPoint = {t:current, value:curVal, name, unit:yLabel};
       let yMin = 0, yMax = 0;
       for (const val of vals){ yMin = Math.min(yMin,val); yMax = Math.max(yMax,val); }
       yMin = Math.min(yMin, curVal);
@@ -696,12 +706,20 @@
       }
 
       const Xc = xTo(current);
+      const Yc = yTo(curVal);
       g += `<line x1="${Xc}" y1="${mg.t}" x2="${Xc}" y2="${mg.t+ph}" stroke="#8aa0c2" stroke-width="1.5" stroke-dasharray="5 4"/>`;
-      g += `<circle cx="${Xc}" cy="${yTo(curVal)}" r="4.5" fill="${color}" stroke="#fff" stroke-width="1.5"/>`;
+      g += `<g id="graphPointHit" style="cursor:crosshair">
+              <circle cx="${Xc}" cy="${Yc}" r="18" fill="transparent" pointer-events="all"/>
+              <circle cx="${Xc}" cy="${Yc}" r="4.5" fill="${color}" stroke="#fff" stroke-width="1.5"/>
+            </g>`;
 
       g += `<line x1="${mg.l+12}" y1="${mg.t+12}" x2="${mg.l+34}" y2="${mg.t+12}" stroke="${color}" stroke-width="3"/>`;
       g += `<text x="${mg.l+40}" y="${mg.t+16}" font-size="12" font-weight="800" fill="#51627f" font-family="Manrope,sans-serif">${name}</text>`;
       $('graphSvg').innerHTML = g;
+      if (state.graphHover && state.graphTipClient){
+        fillGraphTip();
+        placeGraphTip(state.graphTipClient.x, state.graphTipClient.y);
+      }
     }
 
     function fillTip(m){
@@ -720,10 +738,9 @@
         </div>`;
     }
 
-    function placeTip(clientX, clientY){
-      const tip = $('objectTip');
+    function placeTipIn(tip, surface, clientX, clientY){
       tip.classList.remove('hidden-panel');
-      const surf = $('viewerSurface').getBoundingClientRect();
+      const surf = surface.getBoundingClientRect();
       const tw = tip.offsetWidth || 220, th = tip.offsetHeight || 260;
       let x = clientX - surf.left + 18;
       let y = clientY - surf.top + 18;
@@ -733,8 +750,31 @@
       tip.style.top = Math.max(10, y) + 'px';
     }
 
+    function placeTip(clientX, clientY){
+      placeTipIn($('objectTip'), $('viewerSurface'), clientX, clientY);
+    }
+
     function hideTip(){
       $('objectTip').classList.add('hidden-panel');
+    }
+
+    function fillGraphTip(){
+      const gp = state.graphPoint;
+      if (!gp) return;
+      $('graphTip').innerHTML = `
+        <div class="tip-title">Punto · ${gp.name}</div>
+        <div class="tip-grid">
+          <span>x</span><b>${fmtFix(gp.t,2)} s</b>
+          <span>y</span><b>${fmtFix(gp.value,2)} ${gp.unit}</b>
+        </div>`;
+    }
+
+    function placeGraphTip(clientX, clientY){
+      placeTipIn($('graphTip'), document.querySelector('.graph-surface'), clientX, clientY);
+    }
+
+    function hideGraphTip(){
+      $('graphTip').classList.add('hidden-panel');
     }
 
     // tolleranza mezzo passo dello slider: l'ultimo valore selezionabile può essere
@@ -904,6 +944,28 @@
       const from = overObject(e);
       const to = e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('#objectHit');
       if (from && !to){ state.hover = false; state.tipClient = null; hideTip(); }
+    });
+
+    // tooltip del punto nel grafico (x = tempo, y = valore del grafico)
+    const graphSvg = $('graphSvg');
+    function overGraphPoint(e){ return e.target.closest && e.target.closest('#graphPointHit'); }
+    graphSvg.addEventListener('pointerover', (e)=>{
+      if (!overGraphPoint(e) || !state.graphPoint) return;
+      state.graphHover = true;
+      state.graphTipClient = {x:e.clientX, y:e.clientY};
+      fillGraphTip();
+      placeGraphTip(e.clientX, e.clientY);
+    });
+    graphSvg.addEventListener('pointermove', (e)=>{
+      if (!overGraphPoint(e) || !state.graphPoint) return;
+      state.graphTipClient = {x:e.clientX, y:e.clientY};
+      fillGraphTip();
+      placeGraphTip(e.clientX, e.clientY);
+    });
+    graphSvg.addEventListener('pointerout', (e)=>{
+      const from = overGraphPoint(e);
+      const to = e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('#graphPointHit');
+      if (from && !to){ state.graphHover = false; state.graphTipClient = null; hideGraphTip(); }
     });
 
     function tick(ts){
