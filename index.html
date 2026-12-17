@@ -55,17 +55,12 @@
     .btn[data-active="false"]{opacity:.55;}
     .btn[data-active="true"].toggle-on{border-color:rgba(92,99,216,.35); background:linear-gradient(180deg,#6a6fd8,#5a60ca); color:#fff;}
 
-    .main{display:grid; grid-template-columns:320px minmax(0,1fr) 340px; gap:18px; align-items:stretch;}
-    .main.hide-left{grid-template-columns:minmax(0,1fr) 340px;}
-    .main.hide-right{grid-template-columns:320px minmax(0,1fr);}
-    .main.hide-left.hide-right{grid-template-columns:minmax(0,1fr);}
-    .main.hide-viewer #panelViewer{display:none;}
+    .main{display:grid; grid-template-columns:330px minmax(0,1fr); gap:18px; align-items:stretch;}
+    .main.hide-left{grid-template-columns:minmax(0,1fr);}
+    .main.hide-viewer{grid-template-columns:330px; justify-content:start;}
+    .main.hide-left.hide-viewer{grid-template-columns:1fr;}
     .main.hide-left #panelLeft{display:none;}
-    .main.hide-right #panelRight{display:none;}
-    .main.hide-viewer{grid-template-columns:320px 340px; justify-content:space-between;}
-    .main.hide-left.hide-viewer{grid-template-columns:340px;}
-    .main.hide-right.hide-viewer{grid-template-columns:320px;}
-    .main.hide-left.hide-right.hide-viewer{grid-template-columns:1fr;}
+    .main.hide-viewer #panelViewer{display:none;}
 
     .card{
       position:relative; border-radius:var(--radius); border:1px solid var(--line);
@@ -125,6 +120,13 @@
     .controls-row{display:flex; flex-wrap:wrap; gap:10px; margin-top:14px;}
     .hidden-panel{display:none !important;}
 
+    .check-row{
+      display:flex; align-items:center; gap:9px; margin:0 0 9px;
+      font-size:12px; font-weight:700; color:#3b5175; cursor:pointer; user-select:none;
+    }
+    .check-row input{width:16px; height:16px; accent-color:#5c63d8; cursor:pointer;}
+    .field.air-inactive{opacity:.62;}
+
     .viewer{padding:20px; display:flex; flex-direction:column; min-width:0;}
     .viewer-head{display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:16px;}
     .viewer-title{margin:0; font-size:20px; font-weight:800; letter-spacing:-.02em; color:#1a2a44;}
@@ -141,14 +143,19 @@
     }
     .viewer-surface svg{display:block; width:100%; height:100%; min-height:480px;}
 
-    .data-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
-    .data-card{
-      border-radius:14px; border:1px solid rgba(120,145,190,.2);
-      background:linear-gradient(180deg,#f9fbff,#f1f5fc); padding:12px 12px;
+    .object-tip{
+      position:absolute; z-index:8; pointer-events:none; min-width:206px;
+      border-radius:14px; border:1px solid rgba(106,129,174,.32);
+      background:rgba(255,255,255,.97); box-shadow:0 18px 40px -24px rgba(34,57,102,.75);
+      padding:11px 12px; backdrop-filter:blur(8px);
     }
-    .data-label{font-size:11px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:#7e90ae; margin-bottom:6px;}
-    .data-value{font-size:22px; font-weight:800; color:#2f4468; line-height:1.1; font-variant-numeric:tabular-nums;}
-    .data-unit{font-size:12px; font-weight:700; color:#6f82a3; margin-left:4px;}
+    .tip-title{
+      font-size:10px; font-weight:800; letter-spacing:.18em; text-transform:uppercase;
+      color:#7184a6; margin-bottom:8px;
+    }
+    .tip-grid{display:grid; grid-template-columns:auto 1fr; gap:4px 12px; align-items:baseline;}
+    .tip-grid span{font-size:11px; font-weight:750; color:#7c8ea9;}
+    .tip-grid b{font-size:12px; font-weight:800; color:#2f4468; text-align:right; font-variant-numeric:tabular-nums;}
 
     .graph-panel{margin-top:18px;}
     .graph-head{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px;}
@@ -159,12 +166,6 @@
     }
     .graph-surface svg{display:block; width:100%; height:320px;}
 
-    @media (max-width: 1280px){
-      .main{grid-template-columns:300px minmax(0,1fr);}
-      #panelRight{grid-column:1 / -1;}
-      .main.hide-left{grid-template-columns:minmax(0,1fr);}
-      .main.hide-viewer{grid-template-columns:300px minmax(0,1fr);}
-    }
     @media (max-width: 980px){
       .main{grid-template-columns:1fr !important;}
       .viewer-surface{min-height:380px;}
@@ -182,10 +183,10 @@
       <div class="badges">
         <button class="btn small" id="toggleLeft" data-active="true">Parametri</button>
         <button class="btn small" id="toggleViewer" data-active="true">Simulazione</button>
-        <button class="btn small" id="toggleRight" data-active="true">Dati</button>
         <button class="btn small" id="toggleGraph" data-active="false">Grafici</button>
       </div>
     </header>
+
     <div class="main" id="mainGrid">
       <aside class="card panel" id="panelLeft">
         <div class="section">
@@ -212,7 +213,7 @@
           <div class="field" id="fieldH0">
             <div class="field-label">
               <label for="h0Range">Altezza iniziale (h₀)</label>
-              <span class="field-value editable" id="h0Val">20,0 m</span>
+              <span class="field-value editable" id="h0Val" title="Doppio click per inserire un valore">20,0 m</span>
             </div>
             <input type="range" id="h0Range" min="0" max="100" step="0.5" value="20">
             <input id="h0Input" class="num-input" type="number" min="0" max="500" step="0.1" value="20">
@@ -221,7 +222,7 @@
           <div class="field" id="fieldV0">
             <div class="field-label">
               <label for="v0Range">Velocità iniziale (v₀)</label>
-              <span class="field-value editable" id="v0Val">15,0 m/s</span>
+              <span class="field-value editable" id="v0Val" title="Doppio click per inserire un valore">15,0 m/s</span>
             </div>
             <input type="range" id="v0Range" min="0" max="60" step="0.5" value="15">
             <input id="v0Input" class="num-input" type="number" min="0" max="300" step="0.1" value="15">
@@ -230,7 +231,7 @@
           <div class="field" id="fieldAngle">
             <div class="field-label">
               <label for="angleRange">Angolo (θ)</label>
-              <span class="field-value editable" id="angleVal">45,0°</span>
+              <span class="field-value editable" id="angleVal" title="Doppio click per inserire un valore">45,0°</span>
             </div>
             <input type="range" id="angleRange" min="0" max="90" step="1" value="45">
             <input id="angleInput" class="num-input" type="number" min="0" max="90" step="0.1" value="45">
@@ -239,10 +240,32 @@
           <div class="field">
             <div class="field-label">
               <label for="gRange">Gravità (g)</label>
-              <span class="field-value editable" id="gVal">9,81 m/s²</span>
+              <span class="field-value editable" id="gVal" title="Doppio click per inserire un valore">9,81 m/s²</span>
             </div>
             <input type="range" id="gRange" min="1" max="20" step="0.01" value="9.81">
             <input id="gInput" class="num-input" type="number" min="0.1" max="50" step="0.01" value="9.81">
+          </div>
+
+          <div class="field" id="fieldAir">
+            <div class="field-label">
+              <label for="kRange">Resistenza dell'aria (k)</label>
+              <span class="field-value editable" id="kVal" title="Doppio click per inserire un valore">0,20 s⁻¹</span>
+            </div>
+            <label class="check-row" for="airCheck">
+              <input type="checkbox" id="airCheck">
+              <span>Attiva resistenza dell'aria</span>
+            </label>
+            <input type="range" id="kRange" min="0" max="2" step="0.01" value="0.20">
+            <input id="kInput" class="num-input" type="number" min="0" max="20" step="0.01" value="0.20">
+          </div>
+
+          <div class="field">
+            <div class="field-label">
+              <label for="tRange">Tempo (t)</label>
+              <span class="field-value editable" id="tVal" title="Doppio click per inserire un valore">0,00 s</span>
+            </div>
+            <input type="range" id="tRange" min="0" max="2" step="0.01" value="0">
+            <input id="tInput" class="num-input" type="number" min="0" step="0.01" value="0">
           </div>
 
           <div class="controls-row">
@@ -271,7 +294,8 @@
             <button class="ico-btn" id="hideViewer" title="Nascondi">×</button>
           </div>
         </div>
-        <div class="viewer-surface">
+
+        <div class="viewer-surface" id="viewerSurface">
           <svg id="scene" viewBox="0 0 1100 620" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Simulazione moto">
             <defs>
               <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
@@ -280,6 +304,7 @@
             </defs>
             <g id="sceneContent"></g>
           </svg>
+          <div class="object-tip hidden-panel" id="objectTip"></div>
         </div>
 
         <div class="graph-panel hidden-panel" id="graphPanel">
@@ -292,98 +317,107 @@
           </div>
         </div>
       </section>
-
-      <aside class="card panel" id="panelRight">
-        <div class="section">
-          <div class="section-title">
-            <span>Dati live</span>
-            <button class="ico-btn" id="hideRight" title="Nascondi">×</button>
-          </div>
-          <div class="data-grid">
-            <div class="data-card"><div class="data-label">t</div><div class="data-value"><span id="dT">0,00</span><span class="data-unit">s</span></div></div>
-            <div class="data-card"><div class="data-label">x</div><div class="data-value"><span id="dX">0,00</span><span class="data-unit">m</span></div></div>
-            <div class="data-card"><div class="data-label">y</div><div class="data-value"><span id="dY">20,00</span><span class="data-unit">m</span></div></div>
-            <div class="data-card"><div class="data-label">v</div><div class="data-value"><span id="dV">0,00</span><span class="data-unit">m/s</span></div></div>
-            <div class="data-card"><div class="data-label">vx</div><div class="data-value"><span id="dVx">0,00</span><span class="data-unit">m/s</span></div></div>
-            <div class="data-card"><div class="data-label">vy</div><div class="data-value"><span id="dVy">0,00</span><span class="data-unit">m/s</span></div></div>
-            <div class="data-card"><div class="data-label">ax</div><div class="data-value"><span id="dAx">0,00</span><span class="data-unit">m/s²</span></div></div>
-            <div class="data-card"><div class="data-label">ay</div><div class="data-value"><span id="dAy">-9,81</span><span class="data-unit">m/s²</span></div></div>
-          </div>
-        </div>
-        <div class="section">
-          <div class="section-title"><span>Istante</span></div>
-          <div class="field" style="margin-bottom:0;">
-            <div class="field-label">
-              <label for="tRange">Tempo (t)</label>
-              <span class="field-value editable" id="tVal">0,00 s</span>
-            </div>
-            <input type="range" id="tRange" min="0" max="2" step="0.01" value="0">
-            <input id="tInput" class="num-input" type="number" min="0" step="0.01" value="0">
-          </div>
-        </div>
-      </aside>
     </div>
   </div>
+
   <script>
     const $ = (id) => document.getElementById(id);
     const state = {
       mode: 'caduta', // caduta | su | parabola
       h0: 20,
-      v0: 15,      // used for su/parabola
-      angle: 45,   // degrees
+      v0: 15,        // usato per su/parabola
+      angle: 45,     // gradi
       g: 9.81,
+      air: false,
+      k: 0.20,       // coefficiente attrito lineare, s^-1
       t: 0,
       playing: false,
-      graph: null, // 'st' | 'vt' | 'at' | null
-      lastTs: null
+      graph: null,   // 'st' | 'vt' | 'at' | null
+      lastTs: null,
+      hover: false,
+      tipClient: null
     };
 
+    let trajCache = null;
+
     function clamp(v,min,max){ return Math.max(min, Math.min(max, v)); }
-    function fmt(v, d=2){
-      if (!isFinite(v)) return '—';
-      const abs = Math.abs(v);
-      let digits = d;
-      if (abs >= 100) digits = Math.min(digits, 1);
-      if (abs >= 1000) digits = 0;
-      return v.toLocaleString('it-IT', {minimumFractionDigits: (abs<10 && digits<2?2: (digits===0?0:Math.min(2,digits))), maximumFractionDigits: digits});
-    }
     function fmtFix(v,d){ return Number(v).toLocaleString('it-IT',{minimumFractionDigits:d, maximumFractionDigits:d}); }
     function rad(deg){ return deg * Math.PI / 180; }
+    function setInputValue(input, value){
+      if (document.activeElement !== input) input.value = String(value);
+    }
 
     function params(){
       const g = state.g;
       if (state.mode === 'caduta') return { x0:0, y0:state.h0, vx0:0, vy0:0, g, title:'Caduta libera' };
       if (state.mode === 'su') return { x0:0, y0:0, vx0:0, vy0:state.v0, g, title:"Lancio verso l'alto" };
-      return { x0:0, y0:state.h0, vx0:state.v0*Math.cos(rad(state.angle)), vy0:state.v0*Math.sin(rad(state.angle)), g, title:'Moto parabolico' };
+      return {
+        x0:0,
+        y0:state.h0,
+        vx0:state.v0*Math.cos(rad(state.angle)),
+        vy0:state.v0*Math.sin(rad(state.angle)),
+        g,
+        title:'Moto parabolico'
+      };
+    }
+
+    // Posizione/velocità senza clamp: esatta con attrito lineare F = -k v.
+    function rawAt(t){
+      const p = params();
+      const k = state.air ? state.k : 0;
+      let x, y, vx, vy, ax, ay;
+      if (k < 1e-9){
+        x = p.x0 + p.vx0 * t;
+        y = p.y0 + p.vy0 * t - 0.5 * p.g * t * t;
+        vx = p.vx0;
+        vy = p.vy0 - p.g * t;
+        ax = 0;
+        ay = -p.g;
+      } else {
+        const e = Math.exp(-k * t);
+        x = p.x0 + (p.vx0 / k) * (1 - e);
+        y = p.y0 + ((p.vy0 + p.g / k) / k) * (1 - e) - (p.g / k) * t;
+        vx = p.vx0 * e;
+        vy = (p.vy0 + p.g / k) * e - p.g / k;
+        ax = -k * vx;
+        ay = -p.g - k * vy;
+      }
+      return {x, y, vx, vy, ax, ay};
+    }
+
+    function computeTotalTime(){
+      const y0 = rawAt(0).y;
+      let lo = 0, hi = 0.5;
+      if (rawAt(hi).y > 0){
+        do {
+          lo = hi;
+          hi *= 2;
+        } while (rawAt(hi).y > 0 && hi < 1000);
+      } else if (y0 <= 0){
+        return 0;
+      }
+      for (let i=0;i<70;i++){
+        const mid = (lo + hi) / 2;
+        if (rawAt(mid).y > 0) lo = mid;
+        else hi = mid;
+      }
+      return hi;
     }
 
     function totalTime(){
-      const p = params();
-      const g = p.g;
-      const y0 = p.y0, vy0 = p.vy0;
-      // y(t) = y0 + vy0*t - 0.5*g*t^2 = 0 (ground), take positive root
-      const a = -0.5*g;
-      const b = vy0;
-      const c = y0;
-      const disc = b*b - 4*a*c;
-      if (disc < 0) return 0;
-      const t1 = (-b + Math.sqrt(disc)) / (2*a);
-      const t2 = (-b - Math.sqrt(disc)) / (2*a);
-      const t = Math.max(t1,t2);
-      return isFinite(t) && t>0 ? t : 0;
+      const key = [state.mode,state.h0,state.v0,state.angle,state.g,state.air,state.k].join('|');
+      if (!trajCache || trajCache.key !== key) trajCache = {key, T: computeTotalTime()};
+      return trajCache.T;
     }
 
     function motionAt(t){
-      const p = params();
-      const tt = clamp(t, 0, totalTime());
-      const x = p.x0 + p.vx0 * tt;
-      const y = Math.max(0, p.y0 + p.vy0 * tt - 0.5 * p.g * tt * tt);
-      const vx = p.vx0;
-      const vy = p.vy0 - p.g * tt;
-      const v = Math.sqrt(vx*vx + vy*vy);
-      const ax = 0;
-      const ay = -p.g;
-      return {t:tt, x, y, vx, vy, v, ax, ay};
+      const T = totalTime();
+      const tt = clamp(t, 0, T);
+      const r = rawAt(tt);
+      const y = Math.max(0, r.y);
+      const v = Math.hypot(r.vx, r.vy);
+      const a = Math.hypot(r.ax, r.ay);
+      return {t:tt, x:r.x, y, vx:r.vx, vy:r.vy, v, ax:r.ax, ay:r.ay, a};
     }
 
     function setRangeFill(input){
@@ -397,24 +431,29 @@
       $('fieldH0').style.display = (m === 'caduta' || m === 'parabola') ? '' : 'none';
       $('fieldV0').style.display = (m === 'su' || m === 'parabola') ? '' : 'none';
       $('fieldAngle').style.display = (m === 'parabola') ? '' : 'none';
-      $('modeCaduta').dataset.active = m==='caduta';
-      $('modeSu').dataset.active = m==='su';
-      $('modeParabola').dataset.active = m==='parabola';
+      $('fieldAir').classList.toggle('air-inactive', !state.air);
+      $('airCheck').checked = state.air;
+      $('modeCaduta').dataset.active = m==='caduta' ? 'true':'false';
+      $('modeSu').dataset.active = m==='su' ? 'true':'false';
+      $('modeParabola').dataset.active = m==='parabola' ? 'true':'false';
       $('simTitle').textContent = params().title;
     }
 
     function syncUI(){
       showFields();
-      $('h0Range').value = state.h0; $('h0Input').value = state.h0;
-      $('v0Range').value = state.v0; $('v0Input').value = state.v0;
-      $('angleRange').value = state.angle; $('angleInput').value = state.angle;
-      $('gRange').value = state.g; $('gInput').value = state.g;
-      ['h0Range','v0Range','angleRange','gRange'].forEach(id=>setRangeFill($(id)));
+
+      setInputValue($('h0Range'), state.h0); setInputValue($('h0Input'), state.h0);
+      setInputValue($('v0Range'), state.v0); setInputValue($('v0Input'), state.v0);
+      setInputValue($('angleRange'), state.angle); setInputValue($('angleInput'), state.angle);
+      setInputValue($('gRange'), state.g); setInputValue($('gInput'), state.g);
+      setInputValue($('kRange'), state.k); setInputValue($('kInput'), state.k);
+      ['h0Range','v0Range','angleRange','gRange','kRange'].forEach(id=>setRangeFill($(id)));
 
       $('h0Val').textContent = `${fmtFix(state.h0,1)} m`;
       $('v0Val').textContent = `${fmtFix(state.v0,1)} m/s`;
       $('angleVal').textContent = `${fmtFix(state.angle,1)}°`;
       $('gVal').textContent = `${fmtFix(state.g,2)} m/s²`;
+      $('kVal').textContent = `${fmtFix(state.k,2)} s⁻¹`;
 
       const T = totalTime();
       const tRange = $('tRange');
@@ -423,17 +462,9 @@
       tRange.value = String(state.t);
       setRangeFill(tRange);
       $('tVal').textContent = `${fmtFix(state.t,2)} s`;
-      $('tInput').value = fmtFix(state.t,2).replace(',', '.');
+      if (document.activeElement !== $('tInput')) $('tInput').value = state.t.toFixed(2);
 
       const m = motionAt(state.t);
-      $('dT').textContent = fmtFix(m.t,2);
-      $('dX').textContent = fmtFix(m.x,2);
-      $('dY').textContent = fmtFix(m.y,2);
-      $('dV').textContent = fmtFix(m.v,2);
-      $('dVx').textContent = fmtFix(m.vx,2);
-      $('dVy').textContent = fmtFix(m.vy,2);
-      $('dAx').textContent = fmtFix(m.ax,2);
-      $('dAy').textContent = fmtFix(m.ay,2);
       $('chipT').textContent = `t = ${fmtFix(m.t,2)} s`;
       $('btnPlay').textContent = state.playing ? 'Pausa' : 'Avvia';
 
@@ -444,86 +475,92 @@
 
       renderScene(m, T);
       renderGraph();
+      if (state.hover && state.tipClient){
+        fillTip(m);
+        placeTip(state.tipClient.x, state.tipClient.y);
+      }
     }
+
     function renderScene(m, T){
       const W=1100, H=620;
       const margin = {l:90,r:60,t:50,b:90};
       const p = params();
-      // determine bounds
+      const vertical = (state.mode === 'caduta' || state.mode === 'su');
+
+      // Il lancio verticale è al centro dell'immagine; il parabolico usa x reale.
       let xMax = 10, yMax = 10;
       const samples = 120;
-      for(let i=0;i<=samples;i++){
-        const tt = T * i / samples;
-        const s = motionAt(tt);
-        xMax = Math.max(xMax, s.x);
+      for (let i=0;i<=samples;i++){
+        const s = motionAt(T * i / samples);
         yMax = Math.max(yMax, s.y, p.y0);
+        if (!vertical) xMax = Math.max(xMax, s.x);
       }
-      // include initial point and some headroom
-      xMax = Math.max(xMax, m.x, state.mode==='caduta'? 2 : xMax);
-      yMax = Math.max(yMax, m.y, p.y0);
-      xMax = xMax * 1.15 + (state.mode==='caduta'?2:1);
-      yMax = yMax * 1.2 + 1;
-      if (state.mode !== 'parabola') { xMax = Math.max(xMax, 6); }
+      yMax = Math.max(yMax, m.y, p.y0) * 1.20 + 1;
+      if (!vertical) xMax = xMax * 1.15 + 1;
 
       const plotW = W - margin.l - margin.r;
       const plotH = H - margin.t - margin.b;
       const xToPx = (x)=> margin.l + (x / xMax) * plotW;
       const yToPx = (y)=> margin.t + plotH - (y / yMax) * plotH;
+      const drawX = (s)=> vertical ? xMax / 2 : s.x;
 
-      // axes grid
+      // griglia
       let grid = '';
-      const xTicks = 6;
-      for(let i=0;i<=xTicks;i++){
-        const xv = (xMax/xTicks)*i;
+      for (let i=0;i<=6;i++){
+        const xv = (xMax/6)*i;
         const X = xToPx(xv);
         grid += `<line x1="${X}" y1="${margin.t}" x2="${X}" y2="${margin.t+plotH}" stroke="#dbe4f3" stroke-width="1"/>`;
         grid += `<text x="${X}" y="${margin.t+plotH+28}" text-anchor="middle" font-size="13" font-weight="700" fill="#7c8ea9" font-family="Manrope,sans-serif">${fmtFix(xv, xv>=10?0:1)}</text>`;
       }
-      const yTicks = 6;
-      for(let i=0;i<=yTicks;i++){
-        const yv = (yMax/yTicks)*i;
+      for (let i=0;i<=6;i++){
+        const yv = (yMax/6)*i;
         const Y = yToPx(yv);
         grid += `<line x1="${margin.l}" y1="${Y}" x2="${margin.l+plotW}" y2="${Y}" stroke="#dbe4f3" stroke-width="1"/>`;
         grid += `<text x="${margin.l-12}" y="${Y+5}" text-anchor="end" font-size="13" font-weight="700" fill="#7c8ea9" font-family="Manrope,sans-serif">${fmtFix(yv, yv>=10?0:1)}</text>`;
       }
 
-      // trajectory
+      // traiettoria
       let path = '';
-      for(let i=0;i<=samples;i++){
-        const tt = T * i / samples;
-        const s = motionAt(tt);
-        const X = xToPx(state.mode==='caduta'? 1.5 : s.x);
-        const Y = yToPx(s.y);
-        path += (i===0 ? `M ${X} ${Y}` : ` L ${X} ${Y}`);
+      for (let i=0;i<=samples;i++){
+        const s = motionAt(T * i / samples);
+        path += (i===0 ? `M ${xToPx(drawX(s))} ${yToPx(s.y)}` : ` L ${xToPx(drawX(s))} ${yToPx(s.y)}`);
       }
-      // current point
-      const cx = xToPx(state.mode==='caduta'? 1.5 : m.x);
+
+      const cx = xToPx(drawX(m));
       const cy = yToPx(m.y);
-
-      // ground
       const groundY = yToPx(0);
-      const ground = `<line x1="${margin.l}" y1="${groundY}" x2="${margin.l+plotW}" y2="${groundY}" stroke="#7f95b8" stroke-width="2.2"/>`;
 
-      // velocity vector (scaled for display)
-      const speedScale = Math.max(1, (Math.max(xMax,yMax)/8));
-      const vScale = 18 / speedScale; // pixels per (m/s) scaled to scene
-      const vxPix = m.vx * vScale * (plotW/xMax);
-      const vyPix = -m.vy * vScale * (plotH/yMax);
-      const vLen = Math.hypot(vxPix, vyPix);
-      const vNorm = vLen > 0.001 ? {x:vxPix/vLen, y:vyPix/vLen} : {x:0,y:-1};
-      const vDraw = Math.min(120, vLen);
-      const vEnd = {x: cx + vNorm.x * vDraw, y: cy + vNorm.y * vDraw};
+      // Vettore velocità: la lunghezza cresce con il valore di v.
+      const vPix = {x: m.vx * (plotW/xMax), y: -m.vy * (plotH/yMax)};
+      const vPixLen = Math.hypot(vPix.x, vPix.y);
+      const vDir = vPixLen > 1e-6 ? {x:vPix.x/vPixLen, y:vPix.y/vPixLen} : {x:0,y:-1};
+      const vDraw = clamp(m.v * 2.4, 0, 160);
       let vArrow = '';
-      if (vDraw > 4){
+      if (vDraw > 5){
+        const ex = cx + vDir.x * vDraw, ey = cy + vDir.y * vDraw;
         vArrow = `
-          <line x1="${cx}" y1="${cy}" x2="${vEnd.x}" y2="${vEnd.y}" stroke="#5c63d8" stroke-width="3" stroke-linecap="round"/>
-          <circle cx="${vEnd.x}" cy="${vEnd.y}" r="3.5" fill="#5c63d8"/>
-          <text x="${vEnd.x+8}" y="${vEnd.y-8}" font-size="13" font-weight="800" fill="#5c63d8" font-family="Manrope,sans-serif">v</text>`;
+          <line x1="${cx}" y1="${cy}" x2="${ex}" y2="${ey}" stroke="#5c63d8" stroke-width="3.4" stroke-linecap="round"/>
+          <polygon points="${ex},${ey} ${ex-vDir.x*12-vDir.y*5},${ey-vDir.y*12+vDir.x*5} ${ex-vDir.x*12+vDir.y*5},${ey-vDir.y*12-vDir.x*5}" fill="#5c63d8"/>
+          <text x="${ex+9}" y="${ey-9}" font-size="15" font-weight="800" fill="#5c63d8" font-family="Manrope,sans-serif">v</text>`;
       }
 
-      // initial markers
+      // Vettore accelerazione: etichetta "a" minuscola, lunghezza proporzionale a |a|.
+      const aPix = {x: m.ax * (plotW/xMax), y: -m.ay * (plotH/yMax)};
+      const aPixLen = Math.hypot(aPix.x, aPix.y);
+      const aDir = aPixLen > 1e-6 ? {x:aPix.x/aPixLen, y:aPix.y/aPixLen} : {x:0,y:1};
+      const aDraw = clamp(m.a * 1.7, 0, 110);
+      let aArrow = '';
+      if (aDraw > 5){
+        const ex = cx + aDir.x * aDraw, ey = cy + aDir.y * aDraw;
+        aArrow = `
+          <line x1="${cx}" y1="${cy}" x2="${ex}" y2="${ey}" stroke="#168d8a" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="7 5"/>
+          <polygon points="${ex},${ey} ${ex-aDir.x*11-aDir.y*4.5},${ey-aDir.y*11+aDir.x*4.5} ${ex-aDir.x*11+aDir.y*4.5},${ey-aDir.y*11-aDir.x*4.5}" fill="#168d8a"/>
+          <text x="${ex+8}" y="${ey-8}" font-size="15" font-weight="800" fill="#168d8a" font-family="Manrope,sans-serif">a</text>`;
+      }
+
+      // markers iniziali
       let markers = '';
-      const startX = xToPx(state.mode==='caduta'? 1.5 : p.x0);
+      const startX = xToPx(drawX({x:p.x0}));
       const startY = yToPx(p.y0);
       markers += `<circle cx="${startX}" cy="${startY}" r="5" fill="#ffffff" stroke="#8aa0c2" stroke-width="2"/>`;
       if (state.mode === 'caduta'){
@@ -531,33 +568,37 @@
         markers += `<text x="${startX+42}" y="${startY+5}" font-size="13" font-weight="700" fill="#6f86a8" font-family="Manrope,sans-serif">h₀</text>`;
       }
 
-      const xLabel = state.mode === 'caduta' ? '' : 'x (m)';
+      const xLabel = vertical ? '' : 'x (m)';
       const yLabel = 'y (m)';
 
       $('sceneContent').innerHTML = `
         <rect x="0" y="0" width="${W}" height="${H}" fill="transparent"/>
         ${grid}
-        <!-- axes -->
         <line x1="${margin.l}" y1="${margin.t}" x2="${margin.l}" y2="${margin.t+plotH}" stroke="#7f95b8" stroke-width="2"/>
         <line x1="${margin.l}" y1="${margin.t+plotH}" x2="${margin.l+plotW}" y2="${margin.t+plotH}" stroke="#7f95b8" stroke-width="2"/>
         <text x="${margin.l+plotW/2}" y="${H-20}" text-anchor="middle" font-size="15" font-weight="800" fill="#607595" font-family="Manrope,sans-serif">${xLabel}</text>
         <text x="28" y="${margin.t+plotH/2}" text-anchor="middle" font-size="15" font-weight="800" fill="#607595" font-family="Manrope,sans-serif" transform="rotate(-90 28 ${margin.t+plotH/2})">${yLabel}</text>
 
-        ${ground}
+        <line x1="${margin.l}" y1="${groundY}" x2="${margin.l+plotW}" y2="${groundY}" stroke="#7f95b8" stroke-width="2.2"/>
         <path d="${path}" fill="none" stroke="#9bb4dc" stroke-width="3" stroke-linecap="round" stroke-dasharray="8 7"/>
         ${markers}
+        ${aArrow}
         ${vArrow}
 
-        <!-- object -->
-        <circle cx="${cx}" cy="${cy}" r="14" fill="url(#ballGrad)" stroke="#5a73a8" stroke-width="2.2"/>
-        <circle cx="${cx-4}" cy="${cy-4}" r="4" fill="rgba(255,255,255,.85)"/>
-
-        <!-- live readout -->
-        <g>
-          <text x="${W-70}" y="52" text-anchor="end" font-size="15" font-weight="800" fill="#5f7698" font-family="Manrope,sans-serif">t = ${fmtFix(m.t,2)} s</text>
-          <text x="${W-70}" y="76" text-anchor="end" font-size="15" font-weight="800" fill="#5f7698" font-family="Manrope,sans-serif">y = ${fmtFix(m.y,2)} m</text>
-          ${state.mode!=='caduta' ? `<text x="${W-70}" y="100" text-anchor="end" font-size="15" font-weight="800" fill="#5f7698" font-family="Manrope,sans-serif">x = ${fmtFix(m.x,2)} m</text>` : ''}
+        <g id="objectHit" style="cursor:crosshair">
+          <circle cx="${cx}" cy="${cy}" r="27" fill="transparent" pointer-events="all"/>
+          <circle cx="${cx}" cy="${cy}" r="14" fill="url(#ballGrad)" stroke="#5a73a8" stroke-width="2.2"/>
+          <circle cx="${cx-4}" cy="${cy-4}" r="4" fill="rgba(255,255,255,.85)"/>
         </g>
+
+        <g>
+          <text x="${W-70}" y="48" text-anchor="end" font-size="15" font-weight="800" fill="#5f7698" font-family="Manrope,sans-serif">t = ${fmtFix(m.t,2)} s</text>
+          <text x="${W-70}" y="72" text-anchor="end" font-size="15" font-weight="800" fill="#5f7698" font-family="Manrope,sans-serif">v = ${fmtFix(m.v,2)} m/s</text>
+          <text x="${W-70}" y="96" text-anchor="end" font-size="15" font-weight="800" fill="#168d8a" font-family="Manrope,sans-serif">a = ${fmtFix(m.a,2)} m/s²</text>
+          <text x="${W-70}" y="120" text-anchor="end" font-size="15" font-weight="800" fill="#5f7698" font-family="Manrope,sans-serif">y = ${fmtFix(m.y,2)} m</text>
+          ${vertical ? '' : `<text x="${W-70}" y="144" text-anchor="end" font-size="15" font-weight="800" fill="#5f7698" font-family="Manrope,sans-serif">x = ${fmtFix(m.x,2)} m</text>`}
+        </g>
+
         <defs>
           <radialGradient id="ballGrad" cx="35%" cy="35%" r="70%">
             <stop offset="0%" stop-color="#a9d6ff"/>
@@ -566,174 +607,226 @@
         </defs>
       `;
     }
+
     function graphSeries(){
       const T = Math.max(0.1, totalTime());
       const n = 200;
       const pts = [];
-      for(let i=0;i<=n;i++){
-        const t = T*i/n;
-        pts.push(motionAt(t));
-      }
+      for (let i=0;i<=n;i++) pts.push(motionAt(T*i/n));
       return {T, pts};
     }
 
     function renderGraph(){
       if (!state.graph){ $('graphSvg').innerHTML=''; return; }
       const {T, pts} = graphSeries();
-      const W=1000, H=320, m={l:70,r:30,t:20,b:50};
-      const pw=W-m.l-m.r, ph=H-m.t-m.b;
+      const W=1000, H=320, mg={l:70,r:30,t:20,b:50};
+      const pw=W-mg.l-mg.r, ph=H-mg.t-mg.b;
       const cur = motionAt(state.t);
 
-      let lines = [];
-      let yLabel = '';
-      let title = '';
+      let lines = [], yLabel = '', title = '';
       if (state.graph === 'st'){
         title = 'Spazio / tempo';
-        yLabel = state.mode === 'parabola' ? 'm' : 'y (m)';
-        if (state.mode === 'parabola'){
-          lines.push({name:'x', color:'#2aa79b', vals: pts.map(p=>p.x), dash:''});
-          lines.push({name:'y', color:'#5c63d8', vals: pts.map(p=>p.y), dash:''});
-        } else {
-          lines.push({name:'y', color:'#5c63d8', vals: pts.map(p=>p.y), dash:''});
-        }
+        yLabel = 'm';
+        lines.push({key:'x', name:'x', color:'#2aa79b', vals:pts.map(p=>p.x), dash:''});
+        lines.push({key:'y', name:'y', color:'#5c63d8', vals:pts.map(p=>p.y), dash:''});
       } else if (state.graph === 'vt'){
         title = 'Velocità / tempo';
         yLabel = 'm/s';
-        if (state.mode === 'parabola'){
-          lines.push({name:'vx', color:'#2aa79b', vals: pts.map(p=>p.vx), dash:'7 5'});
-          lines.push({name:'vy', color:'#e07a5f', vals: pts.map(p=>p.vy), dash:''});
-          lines.push({name:'v', color:'#5c63d8', vals: pts.map(p=>p.v), dash:''});
-        } else {
-          lines.push({name:'vy', color:'#5c63d8', vals: pts.map(p=>p.vy), dash:''});
-        }
+        if (state.mode === 'parabola') lines.push({key:'vx', name:'vₓ', color:'#2aa79b', vals:pts.map(p=>p.vx), dash:'7 5'});
+        lines.push({key:'vy', name:'vᵧ', color:'#e07a5f', vals:pts.map(p=>p.vy), dash:'7 5'});
+        lines.push({key:'v', name:'v', color:'#5c63d8', vals:pts.map(p=>p.v), dash:''});
       } else {
         title = 'Accelerazione / tempo';
         yLabel = 'm/s²';
-        if (state.mode === 'parabola'){
-          lines.push({name:'ax', color:'#2aa79b', vals: pts.map(p=>p.ax), dash:'7 5'});
-          lines.push({name:'ay', color:'#5c63d8', vals: pts.map(p=>p.ay), dash:''});
-        } else {
-          lines.push({name:'ay', color:'#5c63d8', vals: pts.map(p=>p.ay), dash:''});
-        }
+        if (state.mode === 'parabola') lines.push({key:'ax', name:'aₓ', color:'#2aa79b', vals:pts.map(p=>p.ax), dash:'7 5'});
+        lines.push({key:'ay', name:'aᵧ', color:'#e07a5f', vals:pts.map(p=>p.ay), dash:'7 5'});
+        lines.push({key:'a', name:'a', color:'#168d8a', vals:pts.map(p=>p.a), dash:''});
       }
       $('graphTitle').textContent = title;
 
       let yMin = 0, yMax = 1;
-      for(const ln of lines){ for(const v of ln.vals){ yMin=Math.min(yMin,v); yMax=Math.max(yMax,v); } }
+      for (const ln of lines) for (const val of ln.vals){ yMin = Math.min(yMin,val); yMax = Math.max(yMax,val); }
       if (yMin === yMax){ yMin -= 1; yMax += 1; }
       const pad = (yMax-yMin)*0.15 || 1;
       yMin -= pad; yMax += pad;
-      if (state.graph==='st') yMin = Math.min(yMin, 0);
+      if (state.graph === 'st') yMin = Math.min(yMin, 0);
 
-      const xTo = (t)=> m.l + (t/T)*pw;
-      const yTo = (v)=> m.t + ph - ((v-yMin)/(yMax-yMin))*ph;
+      const xTo = (t)=> mg.l + (t/T)*pw;
+      const yTo = (val)=> mg.t + ph - ((val-yMin)/(yMax-yMin))*ph;
 
-      // grid
       let g = `<rect x="0" y="0" width="${W}" height="${H}" fill="transparent"/>`;
-      for(let i=0;i<=5;i++){
-        const tt = T*i/5;
-        const X=xTo(tt);
-        g += `<line x1="${X}" y1="${m.t}" x2="${X}" y2="${m.t+ph}" stroke="#dbe4f3" stroke-width="1"/>`;
-        g += `<text x="${X}" y="${m.t+ph+24}" text-anchor="middle" font-size="12" font-weight="700" fill="#7c8ea9" font-family="Manrope,sans-serif">${fmtFix(tt,2)}</text>`;
+      for (let i=0;i<=5;i++){
+        const tt = T*i/5, X=xTo(tt);
+        g += `<line x1="${X}" y1="${mg.t}" x2="${X}" y2="${mg.t+ph}" stroke="#dbe4f3" stroke-width="1"/>`;
+        g += `<text x="${X}" y="${mg.t+ph+24}" text-anchor="middle" font-size="12" font-weight="700" fill="#7c8ea9" font-family="Manrope,sans-serif">${fmtFix(tt,2)}</text>`;
       }
-      for(let i=0;i<=5;i++){
-        const vv = yMin + (yMax-yMin)*i/5;
-        const Y=yTo(vv);
-        g += `<line x1="${m.l}" y1="${Y}" x2="${m.l+pw}" y2="${Y}" stroke="#dbe4f3" stroke-width="1"/>`;
-        g += `<text x="${m.l-10}" y="${Y+4}" text-anchor="end" font-size="12" font-weight="700" fill="#7c8ea9" font-family="Manrope,sans-serif">${fmtFix(vv,1)}</text>`;
+      for (let i=0;i<=5;i++){
+        const val = yMin+(yMax-yMin)*i/5, Y=yTo(val);
+        g += `<line x1="${mg.l}" y1="${Y}" x2="${mg.l+pw}" y2="${Y}" stroke="#dbe4f3" stroke-width="1"/>`;
+        g += `<text x="${mg.l-10}" y="${Y+4}" text-anchor="end" font-size="12" font-weight="700" fill="#7c8ea9" font-family="Manrope,sans-serif">${fmtFix(val,1)}</text>`;
       }
-      // axes
-      g += `<line x1="${m.l}" y1="${m.t}" x2="${m.l}" y2="${m.t+ph}" stroke="#7f95b8" stroke-width="1.8"/>`;
-      g += `<line x1="${m.l}" y1="${m.t+ph}" x2="${m.l+pw}" y2="${m.t+ph}" stroke="#7f95b8" stroke-width="1.8"/>`;
-      g += `<text x="${m.l+pw/2}" y="${H-6}" text-anchor="middle" font-size="13" font-weight="800" fill="#607595" font-family="Manrope,sans-serif">t (s)</text>`;
-      g += `<text x="18" y="${m.t+ph/2}" text-anchor="middle" font-size="13" font-weight="800" fill="#607595" font-family="Manrope,sans-serif" transform="rotate(-90 18 ${m.t+ph/2})">${yLabel}</text>`;
-
-      // zero line if visible
+      g += `<line x1="${mg.l}" y1="${mg.t}" x2="${mg.l}" y2="${mg.t+ph}" stroke="#7f95b8" stroke-width="1.8"/>`;
+      g += `<line x1="${mg.l}" y1="${mg.t+ph}" x2="${mg.l+pw}" y2="${mg.t+ph}" stroke="#7f95b8" stroke-width="1.8"/>`;
+      g += `<text x="${mg.l+pw/2}" y="${H-6}" text-anchor="middle" font-size="13" font-weight="800" fill="#607595" font-family="Manrope,sans-serif">t (s)</text>`;
+      g += `<text x="18" y="${mg.t+ph/2}" text-anchor="middle" font-size="13" font-weight="800" fill="#607595" font-family="Manrope,sans-serif" transform="rotate(-90 18 ${mg.t+ph/2})">${yLabel}</text>`;
       if (yMin < 0 && yMax > 0){
-        const Y0 = yTo(0);
-        g += `<line x1="${m.l}" y1="${Y0}" x2="${m.l+pw}" y2="${Y0}" stroke="#9aaecd" stroke-width="1.2" stroke-dasharray="5 4"/>`;
+        const Y0=yTo(0);
+        g += `<line x1="${mg.l}" y1="${Y0}" x2="${mg.l+pw}" y2="${Y0}" stroke="#9aaecd" stroke-width="1.2" stroke-dasharray="5 4"/>`;
       }
 
-      // lines
-      lines.forEach(ln => {
+      lines.forEach(ln=>{
         let d='';
-        ln.vals.forEach((v,i)=>{ const X=xTo(T*i/(ln.vals.length-1)); const Y=yTo(v); d += (i===0?`M ${X} ${Y}`:` L ${X} ${Y}`); });
+        ln.vals.forEach((val,i)=>{
+          const X=xTo(T*i/(ln.vals.length-1)), Y=yTo(val);
+          d += (i===0?`M ${X} ${Y}`:` L ${X} ${Y}`);
+        });
         g += `<path d="${d}" fill="none" stroke="${ln.color}" stroke-width="3" stroke-linecap="round" ${ln.dash?`stroke-dasharray="${ln.dash}"`:''}/>`;
       });
 
-      // current time marker
       const Xc = xTo(cur.t);
-      g += `<line x1="${Xc}" y1="${m.t}" x2="${Xc}" y2="${m.t+ph}" stroke="#8aa0c2" stroke-width="1.5" stroke-dasharray="5 4"/>`;
-      lines.forEach((ln, idx) => {
-        let val;
-        if (state.graph==='st') val = (ln.name==='x'?cur.x:cur.y);
-        else if (state.graph==='vt') val = (ln.name==='vx'?cur.vx: ln.name==='vy'?cur.vy: cur.v);
-        else val = (ln.name==='ax'?cur.ax:cur.ay);
+      g += `<line x1="${Xc}" y1="${mg.t}" x2="${Xc}" y2="${mg.t+ph}" stroke="#8aa0c2" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+      lines.forEach(ln=>{
+        const val = cur[ln.key];
         g += `<circle cx="${Xc}" cy="${yTo(val)}" r="4.5" fill="${ln.color}" stroke="#fff" stroke-width="1.5"/>`;
       });
 
-      // legend
-      let lx = m.l + 12, ly = m.t + 16;
-      lines.forEach(ln => {
+      let lx = mg.l + 12, ly = mg.t + 16;
+      lines.forEach(ln=>{
         g += `<line x1="${lx}" y1="${ly-4}" x2="${lx+22}" y2="${ly-4}" stroke="${ln.color}" stroke-width="3" ${ln.dash?`stroke-dasharray="${ln.dash}"`:''}/>`;
         g += `<text x="${lx+28}" y="${ly}" font-size="12" font-weight="800" fill="#51627f" font-family="Manrope,sans-serif">${ln.name}</text>`;
-        lx += 70;
+        lx += 74;
       });
-
       $('graphSvg').innerHTML = g;
     }
-    function bindRange(id, key, min, max, parser=parseFloat){
-      const r=$(id); r.min=String(min); r.max=String(max);
-      r.addEventListener('input', e=>{ state[key]=clamp(parser(e.target.value),min,max); state.t = clamp(state.t,0,totalTime()); syncUI(); });
+
+    function fillTip(m){
+      $('objectTip').innerHTML = `
+        <div class="tip-title">Dati del punto</div>
+        <div class="tip-grid">
+          <span>t</span><b>${fmtFix(m.t,2)} s</b>
+          <span>x</span><b>${fmtFix(m.x,2)} m</b>
+          <span>y</span><b>${fmtFix(m.y,2)} m</b>
+          <span>v</span><b>${fmtFix(m.v,2)} m/s</b>
+          <span>vₓ</span><b>${fmtFix(m.vx,2)} m/s</b>
+          <span>vᵧ</span><b>${fmtFix(m.vy,2)} m/s</b>
+          <span>a</span><b>${fmtFix(m.a,2)} m/s²</b>
+          <span>aₓ</span><b>${fmtFix(m.ax,2)} m/s²</b>
+          <span>aᵧ</span><b>${fmtFix(m.ay,2)} m/s²</b>
+        </div>`;
     }
+
+    function placeTip(clientX, clientY){
+      const tip = $('objectTip');
+      tip.classList.remove('hidden-panel');
+      const surf = $('viewerSurface').getBoundingClientRect();
+      const tw = tip.offsetWidth || 220, th = tip.offsetHeight || 260;
+      let x = clientX - surf.left + 18;
+      let y = clientY - surf.top + 18;
+      if (x + tw > surf.width - 10) x = clientX - surf.left - tw - 18;
+      if (y + th > surf.height - 10) y = surf.height - th - 10;
+      tip.style.left = Math.max(10, x) + 'px';
+      tip.style.top = Math.max(10, y) + 'px';
+    }
+
+    function hideTip(){
+      $('objectTip').classList.add('hidden-panel');
+    }
+
+    function bindRange(id, key, min, max, parser=parseFloat){
+      const r = $(id); r.min=String(min); r.max=String(max);
+      r.addEventListener('input', (e)=>{
+        state[key] = clamp(parser(e.target.value), min, max);
+        state.t = clamp(state.t, 0, totalTime());
+        syncUI();
+      });
+    }
+
     function bindEditableValue(valId, inputId, key, min, max, parser=parseFloat){
-      const val=$(valId), inp=$(inputId);
+      const val = $(valId), inp = $(inputId);
       val.addEventListener('dblclick', ()=>{
-        inp.style.display='block'; inp.min=String(min); inp.max=String(max); inp.value=String(state[key]); inp.focus(); inp.select();
+        inp.style.display='block'; inp.min=String(min); inp.max=String(max); inp.value=String(state[key]);
+        inp.focus(); inp.select();
       });
       function commit(){
         const v = clamp(parser(String(inp.value).replace(',', '.')), min, max);
-        if (isFinite(v)) state[key]=v;
+        if (isFinite(v)) state[key] = v;
         inp.style.display='none';
-        state.t = clamp(state.t,0,totalTime());
+        state.t = clamp(state.t, 0, totalTime());
         syncUI();
       }
-      inp.addEventListener('keydown', (e)=>{ if(e.key==='Enter') commit(); if(e.key==='Escape'){ inp.style.display='none'; syncUI(); } });
+      inp.addEventListener('keydown', (e)=>{
+        if (e.key === 'Enter') commit();
+        if (e.key === 'Escape'){ inp.style.display='none'; syncUI(); }
+      });
       inp.addEventListener('blur', commit);
     }
 
-    bindRange('h0Range','h0',0,100); bindEditableValue('h0Val','h0Input','h0',0,500);
-    bindRange('v0Range','v0',0,60); bindEditableValue('v0Val','v0Input','v0',0,300);
-    bindRange('angleRange','angle',0,90); bindEditableValue('angleVal','angleInput','angle',0,90);
-    bindRange('gRange','g',1,20); bindEditableValue('gVal','gInput','g',0.1,50);
+    bindRange('h0Range','h0',0,100);
+    bindRange('v0Range','v0',0,60);
+    bindRange('angleRange','angle',0,90);
+    bindRange('gRange','g',1,20);
+    bindRange('kRange','k',0,2);
 
-    // time slider/input
-    $('tRange').addEventListener('input', (e)=>{ state.t = clamp(parseFloat(e.target.value), 0, totalTime()); state.playing=false; syncUI(); });
-    $('tVal').addEventListener('dblclick', ()=>{ const inp=$('tInput'); inp.style.display='block'; inp.value=state.t.toFixed(2); inp.focus(); inp.select(); });
-    function commitT(){ const inp=$('tInput'); const v=clamp(parseFloat(String(inp.value).replace(',','.')),0,totalTime()); if(isFinite(v)) state.t=v; inp.style.display='none'; state.playing=false; syncUI(); }
-    $('tInput').addEventListener('keydown', (e)=>{ if(e.key==='Enter') commitT(); if(e.key==='Escape'){ $('tInput').style.display='none'; syncUI(); } });
+    bindEditableValue('h0Val','h0Input','h0',0,500);
+    bindEditableValue('v0Val','v0Input','v0',0,300);
+    bindEditableValue('angleVal','angleInput','angle',0,90);
+    bindEditableValue('gVal','gInput','g',0.1,50);
+    bindEditableValue('kVal','kInput','k',0,20);
+
+    $('airCheck').addEventListener('change', (e)=>{ state.air = e.target.checked; state.t = clamp(state.t,0,totalTime()); syncUI(); });
+
+    // slider tempo + inserimento da tastiera
+    $('tRange').addEventListener('input', (e)=>{
+      state.t = clamp(parseFloat(e.target.value), 0, totalTime());
+      state.playing = false;
+      syncUI();
+    });
+    $('tVal').addEventListener('dblclick', ()=>{
+      const inp=$('tInput');
+      inp.style.display='block'; inp.value=state.t.toFixed(2); inp.focus(); inp.select();
+    });
+    function commitT(){
+      const inp=$('tInput');
+      const v=clamp(parseFloat(String(inp.value).replace(',','.')), 0, totalTime());
+      if (isFinite(v)) state.t=v;
+      inp.style.display='none'; state.playing=false; syncUI();
+    }
+    $('tInput').addEventListener('keydown', (e)=>{
+      if (e.key==='Enter') commitT();
+      if (e.key==='Escape'){ $('tInput').style.display='none'; syncUI(); }
+    });
     $('tInput').addEventListener('blur', commitT);
 
-    // mode
+    // modalità
     function setMode(mode){
       state.mode = mode;
       state.t = 0;
       state.playing = false;
-      // sensible defaults per mode
       if (mode==='caduta'){ state.h0 = 20; state.v0 = 0; }
       if (mode==='su'){ state.v0 = 15; state.h0 = 0; }
-      if (mode==='parabola'){ if (state.h0===0) state.h0 = 0; if (state.v0 < 5) state.v0 = 20; if (state.angle===0) state.angle=45; }
+      if (mode==='parabola'){
+        if (state.h0 === 0) state.h0 = 10;
+        if (state.v0 < 5) state.v0 = 20;
+        if (state.angle === 0) state.angle = 45;
+      }
       syncUI();
     }
     $('modeCaduta').addEventListener('click', ()=>setMode('caduta'));
     $('modeSu').addEventListener('click', ()=>setMode('su'));
     $('modeParabola').addEventListener('click', ()=>setMode('parabola'));
 
-    // play/reset
-    $('btnPlay').addEventListener('click', ()=>{ state.playing = !state.playing; state.lastTs = null; if(state.playing && state.t >= totalTime()) state.t = 0; syncUI(); });
-    $('btnReset').addEventListener('click', ()=>{ state.playing=false; state.t=0; state.lastTs=null; syncUI(); });
+    // animazione
+    $('btnPlay').addEventListener('click', ()=>{
+      state.playing = !state.playing;
+      state.lastTs = null;
+      if (state.playing && state.t >= totalTime()) state.t = 0;
+      syncUI();
+    });
+    $('btnReset').addEventListener('click', ()=>{
+      state.playing=false; state.t=0; state.lastTs=null; syncUI();
+    });
 
-    // graph toggles
+    // grafici
     function toggleGraph(kind){
       state.graph = (state.graph === kind) ? null : kind;
       syncUI();
@@ -742,35 +835,55 @@
     $('btnGraphVT').addEventListener('click', ()=>toggleGraph('vt'));
     $('btnGraphAT').addEventListener('click', ()=>toggleGraph('at'));
     $('closeGraph').addEventListener('click', ()=>{ state.graph=null; syncUI(); });
-
-    // panel visibility
-    function setPanelVisible(which, visible){
-      const panel = which==='left' ? $('panelLeft') : which==='right' ? $('panelRight') : $('panelViewer');
-      const btn = which==='left' ? $('toggleLeft') : which==='right' ? $('toggleRight') : $('toggleViewer');
-      panel.classList.toggle('hidden-panel', !visible);
-      btn.dataset.active = visible ? 'true' : 'false';
-      const grid = $('mainGrid');
-      grid.classList.toggle('hide-left', $('panelLeft').classList.contains('hidden-panel'));
-      grid.classList.toggle('hide-right', $('panelRight').classList.contains('hidden-panel'));
-      grid.classList.toggle('hide-viewer', $('panelViewer').classList.contains('hidden-panel'));
-    }
-    function togglePanel(which){ const panel = which==='left'?$('panelLeft'):which==='right'?$('panelRight'):$('panelViewer'); setPanelVisible(which, panel.classList.contains('hidden-panel')); }
-    $('toggleLeft').addEventListener('click', ()=>togglePanel('left'));
-    $('toggleRight').addEventListener('click', ()=>togglePanel('right'));
-    $('toggleViewer').addEventListener('click', ()=>togglePanel('viewer'));
-    $('hideLeft').addEventListener('click', ()=>setPanelVisible('left', false));
-    $('hideRight').addEventListener('click', ()=>setPanelVisible('right', false));
-    $('hideViewer').addEventListener('click', ()=>setPanelVisible('viewer', false));
     $('toggleGraph').addEventListener('click', ()=>{ state.graph = state.graph ? null : 'st'; syncUI(); });
 
-    // animation
+    // pannelli nascondibili
+    function setPanelVisible(which, visible){
+      const panel = which==='left' ? $('panelLeft') : $('panelViewer');
+      const btn = which==='left' ? $('toggleLeft') : $('toggleViewer');
+      panel.classList.toggle('hidden-panel', !visible);
+      btn.dataset.active = visible ? 'true' : 'false';
+      $('mainGrid').classList.toggle('hide-left', $('panelLeft').classList.contains('hidden-panel'));
+      $('mainGrid').classList.toggle('hide-viewer', $('panelViewer').classList.contains('hidden-panel'));
+    }
+    function togglePanel(which){
+      const panel = which==='left' ? $('panelLeft') : $('panelViewer');
+      setPanelVisible(which, panel.classList.contains('hidden-panel'));
+    }
+    $('toggleLeft').addEventListener('click', ()=>togglePanel('left'));
+    $('toggleViewer').addEventListener('click', ()=>togglePanel('viewer'));
+    $('hideLeft').addEventListener('click', ()=>setPanelVisible('left', false));
+    $('hideViewer').addEventListener('click', ()=>setPanelVisible('viewer', false));
+
+    // tooltip dell'oggetto (event delegation: sopravvive al re-render SVG)
+    const scene = $('scene');
+    function overObject(e){ return e.target.closest && e.target.closest('#objectHit'); }
+    scene.addEventListener('pointerover', (e)=>{
+      if (!overObject(e)) return;
+      state.hover = true;
+      state.tipClient = {x:e.clientX, y:e.clientY};
+      fillTip(motionAt(state.t));
+      placeTip(e.clientX, e.clientY);
+    });
+    scene.addEventListener('pointermove', (e)=>{
+      if (!overObject(e)) return;
+      state.tipClient = {x:e.clientX, y:e.clientY};
+      fillTip(motionAt(state.t));
+      placeTip(e.clientX, e.clientY);
+    });
+    scene.addEventListener('pointerout', (e)=>{
+      const from = overObject(e);
+      const to = e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('#objectHit');
+      if (from && !to){ state.hover = false; state.tipClient = null; hideTip(); }
+    });
+
     function tick(ts){
       if (state.playing){
         if (state.lastTs == null) state.lastTs = ts;
         const dt = Math.min(0.05, (ts - state.lastTs) / 1000);
         state.lastTs = ts;
-        const T = totalTime();
         state.t += dt;
+        const T = totalTime();
         if (state.t >= T){ state.t = T; state.playing = false; }
         syncUI();
       } else {
@@ -779,7 +892,6 @@
       requestAnimationFrame(tick);
     }
 
-    // init defaults for caduta
     state.mode='caduta'; state.h0=20; state.v0=0; state.t=0;
     syncUI();
     requestAnimationFrame(tick);
